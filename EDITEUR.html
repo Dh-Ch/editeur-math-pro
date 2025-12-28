@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>MathSuite Pro - Rapport & Analyse</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <script src="https://unpkg.com/d3@3/d3.min.js"></script>
+    <script src="https://unpkg.com/function-plot@1/dist/function-plot.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        :root { --f-color: #2563eb; --g-color: #dc2626; --dark: #1e293b; }
+        body { font-family: 'Inter', sans-serif; margin: 0; display: flex; height: 100vh; background: #f1f5f9; }
+        
+        .sidebar { width: 350px; padding: 20px; background: var(--dark); color: white; display: flex; flex-direction: column; gap: 15px; }
+        .main { flex-grow: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+        
+        .input-box { background: #334155; padding: 15px; border-radius: 8px; border-left: 5px solid; }
+        input { width: 100%; padding: 10px; border-radius: 4px; border: none; margin-top: 5px; font-family: monospace; }
+        
+        #report-area { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); flex-grow: 1; overflow-y: auto; }
+        #plot { width: 100%; height: 350px; margin-top: 20px; }
+        
+        .btn-pdf { background: #e11d48; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-pdf:hover { background: #be123c; transform: translateY(-2px); }
+        .katex-res { background: #f8fafc; padding: 10px; margin-top: 10px; border-radius: 4px; color: #334155; min-height: 40px; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>📓 Analyseur Pro</h2>
+    
+    <div class="input-box" style="border-color: var(--f-color);">
+        <label>Fonction f(x)</label>
+        <input type="text" id="fx" value="x^2" oninput="update()">
+    </div>
+
+    <div class="input-box" style="border-color: var(--g-color);">
+        <label>Fonction g(x)</label>
+        <input type="text" id="gx" value="2x + 3" oninput="update()">
+    </div>
+
+    <button class="btn-pdf" onclick="generatePDF()">📄 Télécharger le Rapport PDF</button>
+    <p style="font-size: 0.8em; opacity: 0.7;">Le PDF inclura les formules, le graphique et les résultats d'analyse.</p>
+</div>
+
+<div class="main">
+    <div id="report-area">
+        <h1 id="pdf-title">Rapport d'Analyse Mathématique</h1>
+        <p id="pdf-date" style="color: #64748b;"></p>
+        <hr>
+        
+        <div style="display: flex; justify-content: space-around;">
+            <div>
+                <h4>Formule f(x) :</h4>
+                <div id="render-fx" class="katex-res"></div>
+            </div>
+            <div>
+                <h4>Formule g(x) :</h4>
+                <div id="render-gx" class="katex-res"></div>
+            </div>
+        </div>
+
+        <div id="plot"></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script>
+    const { jsPDF } = window.jspdf;
+
+    function update() {
+        document.getElementById('pdf-date').innerText = "Généré le : " + new Date().toLocaleString();
+        const f = document.getElementById('fx').value;
+        const g = document.getElementById('gx').value;
+
+        // Rendu KaTeX
+        try {
+            katex.render(math.parse(f).toTex(), document.getElementById('render-fx'), { displayMode: true });
+            katex.render(math.parse(g).toTex(), document.getElementById('render-gx'), { displayMode: true });
+        } catch(e) {}
+
+        // Graphique
+        try {
+            functionPlot({
+                target: '#plot',
+                width: 700,
+                height: 350,
+                grid: true,
+                data: [
+                    { fn: f, color: '#2563eb' },
+                    { fn: g, color: '#dc2626' }
+                ]
+            });
+        } catch(e) {}
+    }
+
+    async function generatePDF() {
+        const report = document.getElementById('report-area');
+        const canvas = await html2canvas(report, { scale: 2 });
+        const imgData = canvas.toDataURL('image/png');
+        
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const imgProps = pdf.getImageProperties(imgData);
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+        
+        pdf.addImage(imgData, 'PNG', 0, 10, pdfWidth, pdfHeight);
+        pdf.save("Rapport_Mathematique.pdf");
+    }
+
+    window.onload = update;
+</script>
+
+</body>
+</html>
